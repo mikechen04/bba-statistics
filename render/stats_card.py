@@ -407,9 +407,4 @@ def render_stats_card(
     draw_star(img, legend_x - legend_star_r - 8, y + legend_h / 2, legend_star_r, theme.GOLD)
     draw.text((legend_x, y), legend_text, font=legend_font, fill=theme.MUTED_TEXT)
 
-    note_text = "I love love love Celybi <3"
-    draw.text((MARGIN, y + 24), note_text, font=theme.label(13), fill=theme.ACCENT)
-    vip_text = "if you are vip and would like a custom colored name just dm me"
-    draw.text((MARGIN, y + 44), vip_text, font=theme.label(13), fill=theme.MUTED_TEXT)
-
     return img

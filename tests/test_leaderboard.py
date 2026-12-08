@@ -62,6 +62,22 @@ class TotalDeathsLeaderboardTests(unittest.TestCase):
         self.assertEqual([row["username"] for row in board], ["HighDeaths", "MidDeaths", "LowDeaths"])
         self.assertEqual([row["value"] for row in board], [90, 40, 10])
 
+    def test_leaderboard_requires_100_games(self) -> None:
+        self.assertEqual(db.min_games_for_leaderboard(config.S5_OFFSEASON_KEY), 100)
+        db.track_player_stats(
+            "short",
+            "ShortSample",
+            _raw(games_played=99, deaths=999, kills=80, games_won=50, rounds_played=200),
+        )
+        db.track_player_stats(
+            "ready",
+            "ReadySample",
+            _raw(games_played=100, deaths=10, kills=80, games_won=50, rounds_played=200),
+        )
+
+        board = db.compute_leaderboard("total_deaths", config.LIFETIME_KEY)
+        self.assertEqual([row["username"] for row in board], ["ReadySample"])
+
     def test_stats_card_still_treats_fewer_deaths_as_better(self) -> None:
         self.assertEqual(METRICS["total_deaths"].direction, "asc")
         db.track_player_stats(

@@ -44,6 +44,8 @@ _lock = threading.Lock()
 # Players below these bars aren't stable enough samples to rank against.
 MIN_GAMES_FOR_RANKING_LIFETIME = 100
 MIN_GAMES_FOR_RANKING_SEASON = 75
+# /bbalb always requires this many period games, regardless of period floor.
+MIN_GAMES_FOR_LEADERBOARD = 100
 
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS bba_stats (
@@ -104,6 +106,11 @@ def min_games_for_ranking(period: str = "lifetime") -> int:
     if configured is not None:
         return configured.min_games
     return MIN_GAMES_FOR_RANKING_SEASON
+
+
+def min_games_for_leaderboard(period: str = "lifetime") -> int:
+    del period
+    return MIN_GAMES_FOR_LEADERBOARD
 
 
 def init_db() -> None:
@@ -844,11 +851,11 @@ def tracked_player_count(period: str = "lifetime") -> int:
     return len(all_raw_rows(period))
 
 
-def qualified_player_count(period: str = "lifetime") -> int:
+def qualified_player_count(period: str = "lifetime", *, min_games: int | None = None) -> int:
     """Count of tracked players that meet the minimum-games bar to be ranked."""
-    min_games = min_games_for_ranking(period)
+    floor = min_games if min_games is not None else min_games_for_ranking(period)
     rows = all_raw_rows(period)
-    return sum(1 for row in rows if (row.get("games_played") or 0) >= min_games)
+    return sum(1 for row in rows if (row.get("games_played") or 0) >= floor)
 
 
 def compute_percentiles(uuid: str, period: str = "lifetime") -> dict[str, dict]:
@@ -880,12 +887,12 @@ def compute_percentiles(uuid: str, period: str = "lifetime") -> dict[str, dict]:
 
 
 def compute_leaderboard(metric_key: str, period: str = "lifetime") -> list[dict]:
-    """Ranks every qualified tracked player for a single metric."""
+    """Ranks every tracked player with enough period games for a single metric."""
     metric = METRICS.get(metric_key)
     if metric is None:
         return []
 
-    min_games = min_games_for_ranking(period)
+    min_games = min_games_for_leaderboard(period)
     rows = [r for r in all_raw_rows(period) if (r.get("games_played") or 0) >= min_games]
     scored = [(row["uuid"], row["username"], compute_all(row)[metric_key]) for row in rows]
     scored.sort(key=lambda t: t[2], reverse=(metric.board_direction() != "asc"))

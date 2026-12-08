@@ -135,8 +135,10 @@ class LeaderboardCog(commands.Cog):
             if entry and entry["rank"] > 10:
                 viewer_entry = entry
 
-        tracked_total = await asyncio.to_thread(db.qualified_player_count, period_key)
-        min_games = db.min_games_for_ranking(period_key)
+        min_games = db.min_games_for_leaderboard(period_key)
+        tracked_total = await asyncio.to_thread(
+            db.qualified_player_count, period_key, min_games=min_games
+        )
 
         image = await asyncio.to_thread(
             render_leaderboard_card,
