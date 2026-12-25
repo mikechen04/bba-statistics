@@ -109,7 +109,7 @@ class PeriodConfigTests(unittest.TestCase):
         self.assertEqual(names[0], "season6")
 
     def test_ranking_floors(self) -> None:
-        self.assertEqual(db.min_games_for_ranking(config.SEASON6_KEY), 25)
+        self.assertEqual(db.min_games_for_ranking(config.SEASON6_KEY), 50)
         self.assertEqual(db.min_games_for_ranking(config.S5_OFFSEASON_KEY), 25)
         self.assertEqual(db.min_games_for_ranking(config.S4_OFFSEASON_KEY), 15)
         self.assertEqual(db.min_games_for_ranking(config.SEASON4_KEY), 75)
