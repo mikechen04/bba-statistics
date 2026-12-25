@@ -44,7 +44,7 @@ _lock = threading.Lock()
 # Players below these bars aren't stable enough samples to rank against.
 MIN_GAMES_FOR_RANKING_LIFETIME = 100
 MIN_GAMES_FOR_RANKING_SEASON = 75
-# /bbalb always requires this many period games, regardless of period floor.
+# /bbalb requires this many period games unless a period sets its own floor.
 MIN_GAMES_FOR_LEADERBOARD = 100
 
 _SCHEMA = f"""
@@ -109,7 +109,9 @@ def min_games_for_ranking(period: str = "lifetime") -> int:
 
 
 def min_games_for_leaderboard(period: str = "lifetime") -> int:
-    del period
+    configured = config.get_period(period)
+    if configured is not None and configured.min_games_leaderboard is not None:
+        return configured.min_games_leaderboard
     return MIN_GAMES_FOR_LEADERBOARD
 
 

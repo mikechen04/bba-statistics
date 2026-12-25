@@ -67,6 +67,8 @@ class StatPeriod:
     start_at: datetime
     end_at: datetime | None = None
     min_games: int = 75
+    # None means /bbalb uses the global leaderboard floor.
+    min_games_leaderboard: int | None = None
 
 
 SEASON4 = StatPeriod(
@@ -115,7 +117,8 @@ SEASON6 = StatPeriod(
     label="Season 6",
     choice_name="season6",
     start_at=SEASON6_START_AT,
-    min_games=25,
+    min_games=50,
+    min_games_leaderboard=50,
 )
 
 STAT_PERIODS: dict[str, StatPeriod] = {

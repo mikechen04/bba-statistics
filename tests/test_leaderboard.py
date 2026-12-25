@@ -64,6 +64,7 @@ class TotalDeathsLeaderboardTests(unittest.TestCase):
 
     def test_leaderboard_requires_100_games(self) -> None:
         self.assertEqual(db.min_games_for_leaderboard(config.S5_OFFSEASON_KEY), 100)
+        self.assertEqual(db.min_games_for_leaderboard(config.LIFETIME_KEY), 100)
         db.track_player_stats(
             "short",
             "ShortSample",
@@ -76,6 +77,33 @@ class TotalDeathsLeaderboardTests(unittest.TestCase):
         )
 
         board = db.compute_leaderboard("total_deaths", config.LIFETIME_KEY)
+        self.assertEqual([row["username"] for row in board], ["ReadySample"])
+
+    def test_season6_leaderboard_requires_50_games(self) -> None:
+        self.assertEqual(db.min_games_for_leaderboard(config.SEASON6_KEY), 50)
+        db._now = lambda: datetime(2026, 11, 17, 21, 0, tzinfo=timezone.utc)
+        db.track_player_stats(
+            "short",
+            "ShortSample",
+            _raw(games_played=100, deaths=0, kills=80, games_won=40, rounds_played=200),
+        )
+        db.track_player_stats(
+            "ready",
+            "ReadySample",
+            _raw(games_played=100, deaths=0, kills=80, games_won=40, rounds_played=200),
+        )
+        db.track_player_stats(
+            "short",
+            "ShortSample",
+            _raw(games_played=149, deaths=999, kills=160, games_won=60, rounds_played=300),
+        )
+        db.track_player_stats(
+            "ready",
+            "ReadySample",
+            _raw(games_played=150, deaths=10, kills=160, games_won=60, rounds_played=300),
+        )
+
+        board = db.compute_leaderboard("total_deaths", config.SEASON6_KEY)
         self.assertEqual([row["username"] for row in board], ["ReadySample"])
 
     def test_stats_card_still_treats_fewer_deaths_as_better(self) -> None:
