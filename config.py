@@ -112,13 +112,23 @@ S5_OFFSEASON = StatPeriod(
     end_at=SEASON6_START_AT,
     min_games=25,
 )
+# Season 6 ends / S6 Off-Season starts 2026-12-29 21:03 UTC.
+S6_OFFSEASON_START_AT = datetime(2026, 12, 29, 21, 3, tzinfo=timezone.utc)
 SEASON6 = StatPeriod(
     key="season6",
     label="Season 6",
     choice_name="season6",
     start_at=SEASON6_START_AT,
+    end_at=S6_OFFSEASON_START_AT,
     min_games=50,
     min_games_leaderboard=50,
+)
+S6_OFFSEASON = StatPeriod(
+    key="s6offseason",
+    label="S6 Off-Season",
+    choice_name="s6 off-season",
+    start_at=S6_OFFSEASON_START_AT,
+    min_games=25,
 )
 
 STAT_PERIODS: dict[str, StatPeriod] = {
@@ -127,6 +137,7 @@ STAT_PERIODS: dict[str, StatPeriod] = {
     SEASON5.key: SEASON5,
     S5_OFFSEASON.key: S5_OFFSEASON,
     SEASON6.key: SEASON6,
+    S6_OFFSEASON.key: S6_OFFSEASON,
 }
 
 # Backward-compatible aliases used throughout the bot.
@@ -149,6 +160,11 @@ S5_OFFSEASON_END_AT = S5_OFFSEASON.end_at
 SEASON6_KEY = SEASON6.key
 SEASON6_LABEL = SEASON6.label
 SEASON6_START_AT = SEASON6.start_at
+SEASON6_END_AT = SEASON6.end_at
+S6_OFFSEASON_KEY = S6_OFFSEASON.key
+S6_OFFSEASON_LABEL = S6_OFFSEASON.label
+S6_OFFSEASON_START_AT = S6_OFFSEASON.start_at
+S6_OFFSEASON_END_AT = S6_OFFSEASON.end_at
 
 
 def _utc(dt: datetime) -> datetime:

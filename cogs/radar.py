@@ -48,7 +48,7 @@ class RadarCog(commands.Cog):
     @app_commands.describe(
         username1="First MCC Island username (defaults to your linked account).",
         username2="Optional second username to overlay on the radar.",
-        period="Show Season 6, S5 Off-Season (final), Season 5 (final), or lifetime. Defaults to Season 6.",
+        period="Show S6 Off-Season, Season 6 (final), S5 Off-Season (final), or lifetime. Defaults to S6 Off-Season.",
     )
     @app_commands.choices(period=PERIOD_CHOICES)
     @app_commands.allowed_installs(guilds=True, users=True)
