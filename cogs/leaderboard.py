@@ -74,7 +74,7 @@ class LeaderboardCog(commands.Cog):
     @app_commands.describe(
         stat="Which stat's leaderboard to show (start typing to search).",
         username="MCC Island username whose rank to show below the top 10 (defaults to your linked account).",
-        period="Show Season 6, S5 Off-Season (final), Season 5 (final), or lifetime. Defaults to Season 6.",
+        period="Show S6 Off-Season, Season 6 (final), S5 Off-Season (final), or lifetime. Defaults to S6 Off-Season.",
     )
     @app_commands.autocomplete(stat=_stat_autocomplete)
     @app_commands.choices(period=PERIOD_CHOICES)

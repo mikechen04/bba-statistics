@@ -25,7 +25,7 @@ class StatsCog(commands.Cog):
     @app_commands.describe(
         username="MCC Island username to look up (defaults to your linked account).",
         display="Show ranks as position numbers (#1) or percentiles (0.1%). Defaults to numbers.",
-        period="Show Season 6, S5 Off-Season (final), Season 5 (final), or lifetime. Defaults to Season 6.",
+        period="Show S6 Off-Season, Season 6 (final), S5 Off-Season (final), or lifetime. Defaults to S6 Off-Season.",
     )
     @app_commands.choices(
         display=[

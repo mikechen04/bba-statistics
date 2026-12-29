@@ -1,4 +1,4 @@
-"""Period windows: Season 4 freeze, off-seasons, Season 5, and Season 6 deltas."""
+"""Period windows: Season 4 freeze, off-seasons, Season 5, Season 6, and S6 Off-Season deltas."""
 from __future__ import annotations
 
 import tempfile
@@ -18,6 +18,8 @@ AFTER_S5_START = datetime(2026, 9, 22, 10, 0, tzinfo=timezone.utc)  # ~2 hours a
 DURING_S5 = datetime(2026, 10, 15, 12, 0, tzinfo=timezone.utc)
 AFTER_S5_END = datetime(2026, 11, 3, 14, 0, tzinfo=timezone.utc)  # ~3 hours after 6am EST
 AFTER_S6_START = datetime(2026, 11, 17, 21, 0, tzinfo=timezone.utc)  # ~40 min after 20:21 UTC
+DURING_S6 = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+AFTER_S6_END = datetime(2026, 12, 29, 21, 10, tzinfo=timezone.utc)  # ~7 min after 21:03 UTC
 
 
 def _raw(**overrides: int) -> dict[str, int]:
@@ -69,7 +71,12 @@ class PeriodConfigTests(unittest.TestCase):
         self.assertEqual(config.next_period(config.S5_OFFSEASON_KEY), config.SEASON6)
         self.assertEqual(config.previous_period(config.SEASON6_KEY), config.S5_OFFSEASON)
         self.assertEqual(config.S5_OFFSEASON.end_at, config.SEASON6.start_at)
-        self.assertIsNone(config.SEASON6.end_at)
+
+    def test_s6_offseason_starts_when_season6_ends(self) -> None:
+        self.assertEqual(config.next_period(config.SEASON6_KEY), config.S6_OFFSEASON)
+        self.assertEqual(config.previous_period(config.S6_OFFSEASON_KEY), config.SEASON6)
+        self.assertEqual(config.SEASON6.end_at, config.S6_OFFSEASON.start_at)
+        self.assertIsNone(config.S6_OFFSEASON.end_at)
 
     def test_cutoff_is_6am_eastern_on_sep_8(self) -> None:
         start = config.S4_OFFSEASON_START_AT.astimezone(timezone.utc)
@@ -87,6 +94,11 @@ class PeriodConfigTests(unittest.TestCase):
         start = config.SEASON6_START_AT.astimezone(timezone.utc)
         self.assertEqual(start, datetime(2026, 11, 17, 20, 21, tzinfo=timezone.utc))
 
+    def test_s6_offseason_starts_at_2103_utc_on_dec_29(self) -> None:
+        start = config.S6_OFFSEASON_START_AT.astimezone(timezone.utc)
+        self.assertEqual(start, datetime(2026, 12, 29, 21, 3, tzinfo=timezone.utc))
+        self.assertEqual(config.SEASON6_END_AT.astimezone(timezone.utc), start)
+
     def test_default_period_follows_open_window(self) -> None:
         self.assertEqual(config.default_period_key(BEFORE_S4), config.LIFETIME_KEY)
         self.assertEqual(config.default_period_key(DURING_S4), config.SEASON4_KEY)
@@ -96,9 +108,12 @@ class PeriodConfigTests(unittest.TestCase):
         self.assertEqual(config.default_period_key(DURING_S5), config.SEASON5_KEY)
         self.assertEqual(config.default_period_key(AFTER_S5_END), config.S5_OFFSEASON_KEY)
         self.assertEqual(config.default_period_key(AFTER_S6_START), config.SEASON6_KEY)
+        self.assertEqual(config.default_period_key(DURING_S6), config.SEASON6_KEY)
+        self.assertEqual(config.default_period_key(AFTER_S6_END), config.S6_OFFSEASON_KEY)
 
-    def test_period_choices_include_season6(self) -> None:
+    def test_period_choices_include_s6_offseason(self) -> None:
         values = dict(config.period_choice_values())
+        self.assertEqual(values["s6 off-season"], config.S6_OFFSEASON_KEY)
         self.assertEqual(values["season6"], config.SEASON6_KEY)
         self.assertEqual(values["s5 off-season"], config.S5_OFFSEASON_KEY)
         self.assertEqual(values["season5"], config.SEASON5_KEY)
@@ -106,9 +121,10 @@ class PeriodConfigTests(unittest.TestCase):
         self.assertEqual(values["season4"], config.SEASON4_KEY)
         self.assertEqual(values["lifetime"], config.LIFETIME_KEY)
         names = [name for name, _ in config.period_choice_values()]
-        self.assertEqual(names[0], "season6")
+        self.assertEqual(names[0], "s6 off-season")
 
     def test_ranking_floors(self) -> None:
+        self.assertEqual(db.min_games_for_ranking(config.S6_OFFSEASON_KEY), 25)
         self.assertEqual(db.min_games_for_ranking(config.SEASON6_KEY), 50)
         self.assertEqual(db.min_games_for_ranking(config.S5_OFFSEASON_KEY), 25)
         self.assertEqual(db.min_games_for_ranking(config.S4_OFFSEASON_KEY), 15)
@@ -366,6 +382,38 @@ class SeasonFreezeTests(unittest.TestCase):
         self.assertEqual(db.get_player_raw("u5", config.SEASON5_KEY)["games_played"], 0)
         self.assertEqual(db.get_player_raw("u5", config.S5_OFFSEASON_KEY)["games_played"], 0)
         self.assertEqual(db.get_player_raw("u5", config.SEASON6_KEY)["games_played"], 10)
+
+    def test_new_games_after_s6_end_go_to_s6_offseason_not_season6(self) -> None:
+        db._now = lambda: AFTER_S6_START
+        db.track_player_stats("u1", "Player", _raw(games_played=100, kills=50, games_won=40, rounds_played=300))
+        db.freeze_season_end(config.S5_OFFSEASON_KEY, config.SEASON6_KEY)
+        db.mark_season_activated(config.SEASON6_KEY)
+        db.track_player_stats("u1", "Player", _raw(games_played=175, kills=80, games_won=70, rounds_played=500))
+
+        db._now = lambda: AFTER_S6_END
+        db.track_player_stats("u1", "Player", _raw(games_played=175, kills=80, games_won=70, rounds_played=500))
+        db.freeze_season_end(config.SEASON6_KEY, config.S6_OFFSEASON_KEY)
+        db.mark_season_activated(config.S6_OFFSEASON_KEY)
+
+        db.track_player_stats("u1", "Player", _raw(games_played=200, kills=95, games_won=82, rounds_played=560))
+
+        s6 = db.get_player_raw("u1", config.SEASON6_KEY)
+        off = db.get_player_raw("u1", config.S6_OFFSEASON_KEY)
+        lifetime = db.get_player_raw("u1", config.LIFETIME_KEY)
+
+        self.assertEqual(s6["games_played"], 75)
+        self.assertEqual(s6["kills"], 30)
+        self.assertEqual(off["games_played"], 25)
+        self.assertEqual(off["kills"], 15)
+        self.assertEqual(lifetime["games_played"], 200)
+
+    def test_first_seen_during_s6_offseason_has_no_season6_stats(self) -> None:
+        db._now = lambda: AFTER_S6_END
+        db.track_player_stats("u6", "OffS6Player", _raw(games_played=80, kills=20, games_won=30, rounds_played=200))
+        db.track_player_stats("u6", "OffS6Player", _raw(games_played=90, kills=24, games_won=34, rounds_played=230))
+
+        self.assertEqual(db.get_player_raw("u6", config.SEASON6_KEY)["games_played"], 0)
+        self.assertEqual(db.get_player_raw("u6", config.S6_OFFSEASON_KEY)["games_played"], 10)
 
 
 if __name__ == "__main__":

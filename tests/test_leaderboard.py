@@ -63,6 +63,7 @@ class TotalDeathsLeaderboardTests(unittest.TestCase):
         self.assertEqual([row["value"] for row in board], [90, 40, 10])
 
     def test_leaderboard_requires_100_games(self) -> None:
+        self.assertEqual(db.min_games_for_leaderboard(config.S6_OFFSEASON_KEY), 100)
         self.assertEqual(db.min_games_for_leaderboard(config.S5_OFFSEASON_KEY), 100)
         self.assertEqual(db.min_games_for_leaderboard(config.LIFETIME_KEY), 100)
         db.track_player_stats(
